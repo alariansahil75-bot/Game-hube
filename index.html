@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mini-Roblox Game Hub</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0b1120;
+      color: #f8fafc;
+    }
+    header {
+      background: #111827;
+      border-bottom: 1px solid #1f2937;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .brand {
+      font-size: 20px;
+      font-weight: 700;
+      color: #38bdf8;
+    }
+    .btn {
+      background: #38bdf8;
+      color: #0b1120;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .btn:hover { background: #7dd3fc; }
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 24px 16px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .card h3 { margin: 0 0 6px; font-size: 18px; }
+    .card p { margin: 0; font-size: 14px; color: #cbd5e1; }
+    .tag {
+      display: inline-block;
+      font-size: 12px;
+      background: #0f172a;
+      color: #38bdf8;
+      padding: 3px 8px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 10;
+    }
+    .modal.open { display: flex; }
+    .modal-box {
+      background: #0f172a;
+      border: 1px solid #38bdf8;
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      max-width: 400px;
+      width: 100%;
+    }
+    .modal-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    canvas {
+      background: #1e293b;
+      border-radius: 8px;
+      max-width: 100%;
+      touch-action: none;
+    }
+    .close-btn {
+      background: #ef4444;
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">▲ Mini-Roblox Hub</div>
+    <!-- নিচের href="#" এর জায়গায় তোমার Google Form-এর লিংক বসিয়ে দাও -->
+    <a class="btn" href="https://docs.google.com/forms/" target="_blank" rel="noopener">
+      + Submit Your Game
+    </a>
+  </header>
+
+  <main class="container">
+    <h1>গেম বেছে নাও ও খেলো</h1>
+    <p style="color:#94a3b8;">নিজেদের বানানো মিনি-গেম খেলো অথবা ওপরের বাটনে ক্লিক করে তোমার গেম জমা দাও।</p>
+
+    <div class="grid">
+      <!-- গেম ১: Triangle Dodge (বিল্ট-ইন) -->
+      <div class="card">
+        <div>
+          <span class="tag">Arcade</span>
+          <h3>Triangle Dodge</h3>
+          <p>ওপর থেকে পড়া লাল ব্লকগুলো বাঁচিয়ে যত বেশি স্কোর করতে পারো!</p>
+        </div>
+        <button class="btn" onclick="openGame()">এখনই খেলো</button>
+      </div>
+
+      <!-- গেম ২: ডেমো কার্ড (পরে অন্যদের গেম এখানে অ্যাড করবে) -->
+      <div class="card">
+        <div>
+          <span class="tag">Coming Soon</span>
+          <h3>তোমার গেম এখানে!</h3>
+          <p>যেকোনো HTML5 / CodePen / itch.io গেম বানিয়ে লিংক জমা দাও।</p>
+        </div>
+        <a class="btn" href="https://docs.google.com/forms/" target="_blank" rel="noopener" style="background:#334155;color:#f8fafc;">
+          গেম জমা দাও
+        </a>
+      </div>
+    </div>
+  </main>
+
+  <!-- গেম খেলার পপ-আপ -->
+  <div class="modal" id="gameModal">
+    <div class="modal-box">
+      <div class="modal-top">
+        <strong>Score: <span id="score">0</span></strong>
+        <button class="close-btn" onclick="closeGame()">বন্ধ করো</button>
+      </div>
+      <canvas id="game" width="340" height="440"></canvas>
+      <p style="font-size:13px;color:#94a3b8;margin:8px 0 0;">← → বা টাচ করে ত্রিভুজ সরাও</p>
+    </div>
+  </div>
+
+  <script>
+    const modal = document.getElementById("gameModal");
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const scoreEl = document.getElementById("score");
+
+    let animId = null;
+    let player = { x: canvas.width / 2, y: canvas.height - 45, size: 16, speed: 6 };
+    let blocks = [];
+    let keys = { left: false, right: false };
+    let score = 0;
+    let gameOver = false;
+    let frame = 0;
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft" || e.key === "a") keys.left = true;
+      if (e.key === "ArrowRight" || e.key === "d") keys.right = true;
+      if (gameOver && modal.classList.contains("open") && (e.key === "r" || e.key === "Enter")) {
+        restart();
+      }
+    });
+
+    document.addEventListener("keyup", (e) => {
+      if (e.key === "ArrowLeft" || e.key === "a") keys.left = false;
+      if (e.key === "ArrowRight" || e.key === "d") keys.right = false;
+    });
+
+    canvas.addEventListener("touchmove", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      player.x = e.touches[0].clientX - rect.left;
+    });
+
+    function openGame() {
+      modal.classList.add("open");
+      restart();
+    }
+
+    function closeGame() {
+      modal.classList.remove("open");
+      if (animId) cancelAnimationFrame(animId);
+    }
+
+    function spawnBlock() {
+      const w = 32 + Math.random() * 50;
+      blocks.push({
+        x: Math.random() * (canvas.width - w),
+        y: -20,
+        w,
+        h: 16,
+        speed: 2.5 + Math.min(5, score * 0.08)
+      });
+    }
+
+    function drawPlayer() {
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.moveTo(player.x, player.y - player.size);
+      ctx.lineTo(player.x - player.size, player.y + player.size);
+      ctx.lineTo(player.x + player.size, player.y + player.size);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function restart() {
+      if (animId) cancelAnimationFrame(animId);
+      blocks = [];
+      score = 0;
+      frame = 0;
+      gameOver = false;
+      scoreEl.textContent = "0";
+      player.x = canvas.width / 2;
+      loop();
+    }
+
+    function loop() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (keys.left) player.x -= player.speed;
+      if (keys.right) player.x += player.speed;
+      player.x = Math.max(player.size, Math.min(canvas.width - player.size, player.x));
+
+      frame++;
+      if (frame % 35 === 0) spawnBlock();
+
+      drawPlayer();
+
+      ctx.fillStyle = "#f43f5e";
+      for (let i = blocks.length - 1; i >= 0; i--) {
+        const b = blocks[i];
+        b.y += b.speed;
+        ctx.fillRect(b.x, b.y, b.w, b.h);
+
+        const hit =
+          player.x + player.size * 0.7 > b.x &&
+          player.x - player.size * 0.7 < b.x + b.w &&
+          player.y + player.size > b.y &&
+          player.y - player.size < b.y + b.h;
+
+        if (hit) gameOver = true;
+
+        if (b.y > canvas.height) {
+          blocks.splice(i, 1);
+          score++;
+          scoreEl.textContent = score;
+        }
+      }
+
+      if (gameOver) {
+        ctx.fillStyle = "rgba(15, 23, 42, 0.8)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "26px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("Game Over!", canvas.width / 2, canvas.height / 2 - 12);
+        ctx.font = "15px sans-serif";
+        ctx.fillText(`Score: ${score} — R বা Enter চাপো`, canvas.width / 2, canvas.height / 2 + 18);
+        return;
+      }
+
+      animId = requestAnimationFrame(loop);
+    }
+  </script>
+</body>
+</html>
